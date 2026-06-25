@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0B1F3A" />
+  <title>يمديك | YEMDEEK — سوق إعادة البيع الموثوق</title>
+  <meta name="description" content="يمديك — سوق موثوق لإعادة بيع حجوزات الفنادق وتذاكر الفعاليات. موثق، محمي، وعادل." />
+  <meta name="keywords" content="يمديك, YEMDEEK, حجوزات فنادق, فعاليات, إعادة بيع, السعودية" />
+  <meta name="robots" content="index, follow" />
+  <meta property="og:title" content="يمديك | YEMDEEK" />
+  <meta property="og:description" content="سوق إعادة البيع الموثوق للحجوزات والفعاليات." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B1F3A'/%3E%3Ctext y='22' x='5' font-size='18' font-family='Arial' font-weight='bold' fill='%23F5B942'%3EY%3C/text%3E%3C/svg%3E" />
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <noscript>يجب تفعيل JavaScript لعرض موقع يمديك.</noscript>
+  <div id="root"></div>
+  <script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+// ─── BRAND COLORS (from Brand Book: Navy Blue + Teal/Sage + Amber) ───────────
+// Navy:  #0B1F3A (deep), #122952 (mid), #1A3A6B (light)
+// Teal:  #1A7A6E (verified), #22A89A (accent), #2DC4B4 (bright)
+// Amber: #C8862A (warm), #E8A030 (glow), #F5B942 (light)
+// Cream: #F5F0E8, White: #FFFFFF, Muted: #8899AA
+
+// ─── MOCK LISTINGS ────────────────────────────────────────────────────────────
+const LISTINGS = [
+  {
+    id:1, type:"hotel",
+    title:"Raffles Makkah Palace", titleAr:"رافلز مكة المكرمة",
+    location:"Makkah", locationAr:"مكة المكرمة",
+    checkin:"2025-06-10", checkout:"2025-06-13", nights:3,
+    originalPrice:4200, floorPrice:2500, buyNowPrice:3800, currentBid:2900, bidCount:5,
+    timeLeft:18*3600, verified:true, tag:"Hotel", tagAr:"فندق",
+    bids:[{u:"M***d",a:2900,t:"٢٣ دقيقة"},{u:"S***h",a:2750,t:"٤٥ دقيقة"},{u:"F***l",a:2600,t:"ساعة"}],
+    amenities:["wifi","pool","spa","parking"],
+    desc:"Luxury suite in the heart of Makkah with Haram view.",
+    descAr:"جناح فاخر في قلب مكة المكرمة بإطلالة على الحرم."
+  },
+  {
+    id:2, type:"event",
+    title:"MDL Beast Soundstorm VIP", titleAr:"MDL Beast ساوندستورم VIP",
+    location:"Riyadh", locationAr:"الرياض",
+    checkin:"2025-12-18", checkout:"2025-12-20", nights:null,
+    originalPrice:1800, floorPrice:900, buyNowPrice:1600, currentBid:1100, bidCount:12,
+    timeLeft:6*3600, verified:true, tag:"Event", tagAr:"فعالية",
+    bids:[{u:"K***m",a:1100,t:"٥ دقائق"},{u:"H***a",a:1050,t:"٢٠ دقيقة"},{u:"R***n",a:1000,t:"٤٠ دقيقة"}],
+    amenities:["vip","food","parking"],
+    desc:"VIP access to the biggest music festival in the region.",
+    descAr:"دخول VIP لأكبر مهرجان موسيقي في المنطقة."
+  },
+  {
+    id:3, type:"hotel",
+    title:"Four Seasons Riyadh", titleAr:"فور سيزونز الرياض",
+    location:"Riyadh", locationAr:"الرياض",
+    checkin:"2025-07-01", checkout:"2025-07-04", nights:3,
+    originalPrice:3600, floorPrice:2000, buyNowPrice:3200, currentBid:2200, bidCount:3,
+    timeLeft:36*3600, verified:true, tag:"Hotel", tagAr:"فندق",
+    bids:[{u:"B***r",a:2200,t:"ساعة"},{u:"W***d",a:2100,t:"ساعتين"}],
+    amenities:["wifi","pool","gym","spa"],
+    desc:"Premium stay in the Kingdom Tower with panoramic views.",
+    descAr:"إقامة فاخرة في برج المملكة مع إطلالة بانورامية."
+  },
+  {
+    id:4, type:"hotel",
+    title:"Anantara Al Jabal Al Akhdar", titleAr:"أنانتارا الجبل الأخضر",
+    location:"Oman", locationAr:"عُمان",
+    checkin:"2025-08-15", checkout:"2025-08-18", nights:3,
+    originalPrice:5100, floorPrice:3000, buyNowPrice:4500, currentBid:3200, bidCount:2,
+    timeLeft:48*3600, verified:false, tag:"Hotel", tagAr:"فندق",
+    bids:[{u:"C***d",a:3200,t:"٣ ساعات"}],
+    amenities:["pool","spa","hiking","wifi"],
+    desc:"Cliff-edge resort above the world's deepest canyon.",
+    descAr:"منتجع فوق حافة الجبل فوق أعمق وادٍ في العالم."
+  },
+  {
+    id:5, type:"event",
+    title:"Formula E — Diriyah", titleAr:"فورمولا إي — الدرعية",
+    location:"Riyadh", locationAr:"الرياض",
+    checkin:"2026-01-27", checkout:"2026-01-28", nights:null,
+    originalPrice:800, floorPrice:400, buyNowPrice:720, currentBid:500, bidCount:7,
+    timeLeft:72*3600, verified:true, tag:"Event", tagAr:"فعالية",
+    bids:[{u:"P***l",a:500,t:"ساعتين"},{u:"Q***m",a:460,t:"٤ ساعات"}],
+    amenities:["vip","parking","food"],
+    desc:"Front-row experience at the Diriyah ePrix street circuit.",
+    descAr:"تجربة في الصف الأمامي في سباق الدرعية."
+  },
+  {
+    id:6, type:"hotel",
+    title:"Park Hyatt Jeddah", titleAr:"بارك حياة جدة",
+    location:"Jeddah", locationAr:"جدة",
+    checkin:"2025-09-05", checkout:"2025-09-08", nights:3,
+    originalPrice:2800, floorPrice:1500, buyNowPrice:2400, currentBid:1700, bidCount:4,
+    timeLeft:24*3600, verified:true, tag:"Hotel", tagAr:"فندق",
+    bids:[{u:"A***n",a:1700,t:"٣٠ دقيقة"},{u:"T***r",a:1600,t:"ساعة"}],
+    amenities:["pool","wifi","beach","spa"],
+    desc:"Waterfront luxury resort on the Red Sea corniche.",
+    descAr:"منتجع فاخر على كورنيش البحر الأحمر."
+  },
+];
+
+const AMENITY_ICONS = { wifi:"📶", pool:"🏊", spa:"💆", parking:"🅿️", gym:"💪", vip:"⭐", food:"🍽️", beach:"🏖️", hiking:"🥾" };
+
+const fmt = (s)=>{
+  const h=Math.floor(s/3600), m=Math.floor((s%3600)/60), sec=s%60;
+  if(h>0) return `${h}h ${m}m`;
+  if(m>0) return `${m}m ${sec}s`;
+  return `${sec}s`;
+};
+const urgency = (s) => s<3600?"#E8402A":s<10800?"#E8A030":"#1A7A6E";
+
+const T = {
+  en:{
+    brand:"YEMDEEK", tagline:"Verified Resale Marketplace",
+    hero_badge:"Saudi's First Verified Resale Marketplace",
+    hero_h1a:"Plans change.", hero_h1b:"Value stays.",
+    hero_sub:"Turn unused hotel stays and event bookings into real money — securely, fairly, and with full Nafath verification.",
+    cta_sell:"List My Booking", cta_buy:"Find a Deal",
+    stat1:"Nafath Verified", stat2:"Protected Payment", stat3:"Saudi-First",
+    promise:"Plans change. Value stays — verified, protected, fair.",
+    how_tag:"How It Works", how_title:"Simple. Safe. Verified.",
+    s1t:"List in 3 Minutes", s1d:"Submit your unused booking. We validate it against the supplier before listing.",
+    s2t:"Buyers Bid or Buy Now", s2d:"Verified buyers place bids within fair price bands. Or buy instantly at the Buy Now price.",
+    s3t:"Protected Payment", s3d:"Funds are held in escrow. Released only after successful booking transfer is confirmed.",
+    s4t:"You Get Paid", s4d:"Money transferred to your IBAN within 24 hours of confirmed transfer.",
+    trust_tag:"Why YEMDEEK", trust_title:"Built on trust,\nnot hope.",
+    t1h:"Nafath Verified", t1d:"Every user verified via Saudi National Identity — zero fake accounts, zero fraud.",
+    t2h:"Booking Validated", t2d:"We verify every listing against the supplier before it goes live. What you see is real.",
+    t3h:"Protected Escrow", t3d:"Your payment is held securely until the booking transfer is confirmed by both sides.",
+    t4h:"Fair Price Bands", t4d:"We enforce category-based pricing rules. No scalping. No manipulation. Ever.",
+    nav_home:"Home", nav_browse:"Browse", nav_sell:"Sell", nav_how:"How It Works",
+    filter_all:"All", filter_hotel:"Hotels", filter_event:"Events",
+    sort_ending:"Ending Soon", sort_price:"Lowest Price", sort_bids:"Most Bids",
+    verified_badge:"Nafath Verified", validated_badge:"Booking Validated", unverified_badge:"Pending",
+    original:"Original", current:"Current Bid", buynow_label:"Buy Now",
+    ends_in:"Ends in", bids_label:"bids",
+    btn_bid:"Place Bid", btn_buynow:"Buy Now",
+    bid_title:"Place Your Bid", buynow_title:"Buy Now — Instant",
+    rules_title:"Bidding Rules",
+    r1:"Max bid: +30% above original price (anti-scalping)",
+    r2:"Min bid: 50% of original price",
+    r3:"Minimum increment: SAR 50",
+    r4:"Payment protected until transfer confirmed",
+    range_min:"Min Bid", range_max:"Max Allowed",
+    bid_input:"Your bid (SAR)", bid_increment:"Min increment: SAR 50",
+    commission:"YEMDEEK fee (7%)", total_pay:"Total you pay",
+    confirm_bid:"Confirm Bid", confirm_buynow:"Confirm Purchase",
+    bid_ok:"🎉 Bid placed! You'll be notified if you win.",
+    buynow_ok:"✅ Purchase confirmed! We'll contact you for transfer.",
+    bid_history:"Bid History",
+    sell_tag:"For Sellers", sell_title:"List Your Booking",
+    sell_sub:"Our team verifies every listing within 24 hours.",
+    f_name:"Full Name", f_phone:"Phone", f_type:"Booking Type",
+    f_hotel:"Hotel / Venue Name", f_checkin:"Check-in Date", f_checkout:"Check-out Date",
+    f_original:"Original Price (SAR)", f_floor:"Min Acceptable Price (SAR)",
+    f_buynow:"Buy Now Price (SAR, optional)", f_notes:"Notes",
+    f_btn:"Submit Listing",
+    f_ok:"✓ Received! Our team will verify and list your booking within 24 hours.",
+    t_hotel:"Hotel", t_event:"Event", t_flight:"Flight", t_other:"Other",
+    footer_line:"Plans change. Value stays.",
+    lang:"العربية",
+    nights:"nights", search_ph:"Search city, hotel, event...",
+    listings_label:"listings available",
+  },
+  ar:{
+    brand:"يمديك", tagline:"سوق إعادة البيع الموثوق",
+    hero_badge:"أول سوق إعادة بيع موثوق في السعودية",
+    hero_h1a:"خطتك تغيرت؟", hero_h1b:"لا تخسر قيمتها.",
+    hero_sub:"حوّل إقامات الفنادق وتذاكر الفعاليات غير المستخدمة إلى أموال حقيقية — بأمان وعدالة وتوثيق كامل عبر نفاذ.",
+    cta_sell:"أدرج حجزي", cta_buy:"ابحث عن صفقة",
+    stat1:"موثق عبر نفاذ", stat2:"دفع محمي", stat3:"سعودي أولاً",
+    promise:"خططك تغيرت. قيمتها تبقى — موثوقة، محمية، عادلة.",
+    how_tag:"كيف يعمل", how_title:"بسيط. آمن. موثوق.",
+    s1t:"أدرج في ٣ دقائق", s1d:"أرسل حجزك غير المستخدم. نتحقق منه مع المورد قبل النشر.",
+    s2t:"المشترون يزايدون أو يشترون فوراً", s2d:"مشترون موثقون يزايدون ضمن نطاقات سعر عادلة، أو يشترون فوراً.",
+    s3t:"دفع محمي بالضمان", s3d:"الأموال محتجزة في حساب ضمان. تُحرر فقط بعد تأكيد نقل الحجز.",
+    s4t:"تستلم أموالك", s4d:"يُحوَّل المبلغ إلى آيبانك خلال ٢٤ ساعة من تأكيد النقل.",
+    trust_tag:"لماذا يمديك", trust_title:"مبني على الثقة،\nليس الأمل.",
+    t1h:"موثق عبر نفاذ", t1d:"كل مستخدم موثق عبر الهوية الوطنية السعودية — لا حسابات وهمية، لا احتيال.",
+    t2h:"حجز مُتحقق منه", t2d:"نتحقق من كل إدراج مع المورد قبل نشره. ما تراه حقيقي.",
+    t3h:"ضمان محمي", t3d:"دفعتك محتجزة بأمان حتى يؤكد كلا الطرفين نقل الحجز.",
+    t4h:"نطاقات سعر عادلة", t4d:"نطبق قواعد تسعير محددة. لا احتكار. لا تلاعب. أبداً.",
+    nav_home:"الرئيسية", nav_browse:"تصفح", nav_sell:"بيع", nav_how:"كيف يعمل",
+    filter_all:"الكل", filter_hotel:"فنادق", filter_event:"فعاليات",
+    sort_ending:"ينتهي قريباً", sort_price:"أقل سعر", sort_bids:"الأكثر مزايدة",
+    verified_badge:"موثق نفاذ", validated_badge:"حجز مُتحقق", unverified_badge:"قيد التحقق",
+    original:"السعر الأصلي", current:"المزايدة الحالية", buynow_label:"اشتري الحين",
+    ends_in:"ينتهي بعد", bids_label:"مزايدة",
+    btn_bid:"زايد الحين", btn_buynow:"اشتري الحين",
+    bid_title:"ضع مزايدتك", buynow_title:"اشتري الحين — فوري",
+    rules_title:"قواعد المزايدة",
+    r1:"الحد الأقصى: +٣٠٪ فوق السعر الأصلي (حماية من الاحتكار)",
+    r2:"الحد الأدنى: ٥٠٪ من السعر الأصلي",
+    r3:"أقل زيادة في كل مزايدة: ٥٠ ر.س",
+    r4:"الدفع محمي حتى تأكيد نقل الحجز",
+    range_min:"أقل مزايدة", range_max:"الحد الأقصى",
+    bid_input:"مبلغ مزايدتك (ر.س)", bid_increment:"أقل زيادة: ٥٠ ر.س",
+    commission:"عمولة يمديك (٧٪)", total_pay:"المجموع الذي ستدفعه",
+    confirm_bid:"تأكيد المزايدة", confirm_buynow:"تأكيد الشراء",
+    bid_ok:"🎉 تمت مزايدتك! سيتم إشعارك عند الفوز.",
+    buynow_ok:"✅ تم تأكيد الشراء! سنتواصل معك لإتمام النقل.",
+    sell_tag:"للبائعين", sell_title:"أدرج حجزك",
+    sell_sub:"فريقنا يتحقق من كل إدراج خلال ٢٤ ساعة.",
+    f_name:"الاسم الكامل", f_phone:"رقم الجوال", f_type:"نوع الحجز",
+    f_hotel:"اسم الفندق / المكان", f_checkin:"تاريخ الوصول", f_checkout:"تاريخ المغادرة",
+    f_original:"السعر الأصلي (ر.س)", f_floor:"أقل سعر مقبول (ر.س)",
+    f_buynow:"سعر الشراء الفوري (ر.س، اختياري)", f_notes:"ملاحظات",
+    f_btn:"إرسال الإدراج",
+    f_ok:"✓ تم الاستلام! سيتحقق فريقنا ويدرج حجزك خلال ٢٤ ساعة.",
+    t_hotel:"فندق", t_event:"فعالية", t_flight:"طيران", t_other:"أخرى",
+    footer_line:"خططك تغيرت. قيمتها تبقى.",
+    lang:"English",
+    nights:"ليالٍ", search_ph:"ابحث عن مدينة، فندق، فعالية...",
+    listings_label:"إدراج متاح",
+  }
+};
+
+function YemdeekComplete() {
+  const [lang, setLang] = useState("ar");
+  const [page, setPage] = useState("home");
+  const [filter, setFilter] = useState("all");
+  const [sort, setSort] = useState("ending");
+  const [search, setSearch] = useState("");
+  const [listings, setListings] = useState(LISTINGS.map(l=>({...l})));
+  const [bidModal, setBidModal] = useState(null);
+  const [bidAmt, setBidAmt] = useState("");
+  const [bidDone, setBidDone] = useState(false);
+  const [sell, setSell] = useState({name:"",phone:"",type:"",hotel:"",checkin:"",checkout:"",original:"",floor:"",buynow:"",notes:""});
+  const [sellDone, setSellDone] = useState(false);
+
+  const t = T[lang];
+  const rtl = lang==="ar";
+
+  useEffect(()=>{
+    const iv = setInterval(()=>setListings(p=>p.map(l=>({...l,timeLeft:Math.max(0,l.timeLeft-1)}))),1000);
+    return ()=>clearInterval(iv);
+  },[]);
+
+  const filtered = listings
+    .filter(l=>filter==="all"||l.type===filter)
+    .filter(l=>{
+      if(!search) return true;
+      const q=search.toLowerCase();
+      return l.title.toLowerCase().includes(q)||l.titleAr.includes(q)||l.location.toLowerCase().includes(q)||l.locationAr.includes(q);
+    })
+    .sort((a,b)=>sort==="ending"?a.timeLeft-b.timeLeft:sort==="price"?a.currentBid-b.currentBid:b.bidCount-a.bidCount);
+
+  const openBid=(listing,mode)=>{
+    setBidModal({listing,mode});
+    setBidAmt(mode==="buynow"?listing.buyNowPrice:listing.currentBid+50);
+    setBidDone(false);
+  };
+  const submitBid=()=>{
+    if(bidModal.mode==="bid"){
+      const a=parseInt(bidAmt);
+      setListings(p=>p.map(x=>x.id===bidModal.listing.id?{...x,currentBid:a,bidCount:x.bidCount+1,bids:[{u:rtl?"أنت":"You",a,t:rtl?"الآن":"Now"},...x.bids]}:x));
+    }
+    setBidDone(true);
+    setTimeout(()=>{setBidModal(null);setBidDone(false);},2500);
+  };
+  const maxBid=l=>Math.floor(l.originalPrice*1.3);
+  const comm=a=>Math.round(parseInt(a||0)*0.07);
+
+  const HOTEL_IMGS = {
+    1:"https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600&q=80",
+    2:"https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&q=80",
+    3:"https://images.unsplash.com/photo-1564501049412-61c2a3083791?w=600&q=80",
+    4:"https://images.unsplash.com/photo-1571896349842-33c89424de2d?w=600&q=80",
+    5:"https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600&q=80",
+    6:"https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=600&q=80",
+  };
+
+  return (
+    <div dir={rtl?"rtl":"ltr"} style={{
+      fontFamily: rtl ? "'Noto Sans Arabic','IBM Plex Sans Arabic',sans-serif" : "'Plus Jakarta Sans','DM Sans',sans-serif",
+      background:"#F5F2EC", color:"#0B1F3A", minHeight:"100vh", overflowX:"hidden"
+    }}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&family=Noto+Sans+Arabic:wght@300;400;500;600;700&display=swap');
+        *{box-sizing:border-box;margin:0;padding:0;}
+        :root{
+          --navy:#0B1F3A; --navy2:#122952; --navy3:#1A3A6B;
+          --teal:#1A7A6E; --teal2:#22A89A; --teal3:#2DC4B4;
+          --amber:#C8862A; --amber2:#E8A030; --amber3:#F5B942;
+          --cream:#F5F2EC; --white:#FFFFFF; --muted:#6B7F94;
+          --border:#D6D0C4; --border2:rgba(11,31,58,0.1);
+          --shadow:0 4px 24px rgba(11,31,58,0.10);
+          --shadow2:0 2px 8px rgba(11,31,58,0.07);
+        }
+        html{scroll-behavior:smooth;}
+        ::-webkit-scrollbar{width:5px;}
+        ::-webkit-scrollbar-track{background:var(--cream);}
+        ::-webkit-scrollbar-thumb{background:var(--navy2);border-radius:3px;}
+
+        .nav{
+          position:fixed;top:0;left:0;right:0;z-index:300;
+          display:flex;align-items:center;justify-content:space-between;
+          padding:0 40px;height:64px;
+          background:rgba(11,31,58,0.97);
+          backdrop-filter:blur(20px);
+          border-bottom:1px solid rgba(255,255,255,0.06);
+        }
+        .nav-left{display:flex;align-items:center;gap:16px;}
+        .nav-brand{font-size:1.45rem;font-weight:700;letter-spacing:.1em;color:#FFFFFF;font-family:'Plus Jakarta Sans',sans-serif;}
+        .nav-tagline{font-size:.62rem;color:var(--teal3);letter-spacing:.16em;text-transform:uppercase;font-family:'Plus Jakarta Sans',sans-serif;}
+        .nav-links{display:flex;gap:4px;align-items:center;}
+        .nav-link{background:none;border:none;cursor:pointer;color:rgba(255,255,255,0.55);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;padding:8px 14px;border-radius:6px;transition:all .2s;font-family:'Plus Jakarta Sans',sans-serif;}
+        .nav-link:hover,.nav-link.active{background:rgba(255,255,255,0.08);color:#FFFFFF;}
+        .nav-link.active{color:var(--amber3);}
+        .nav-right{display:flex;gap:10px;align-items:center;}
+        .btn-nav-sell{background:var(--amber2);color:var(--navy);border:none;padding:8px 20px;border-radius:6px;font-size:.75rem;font-weight:600;letter-spacing:.06em;cursor:pointer;transition:all .2s;font-family:'Plus Jakarta Sans',sans-serif;}
+        .btn-nav-sell:hover{background:var(--amber3);}
+        .lang-btn{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);color:rgba(255,255,255,0.7);padding:6px 14px;border-radius:20px;cursor:pointer;font-size:.72rem;transition:all .2s;font-family:'Plus Jakarta Sans',sans-serif;}
+        .lang-btn:hover{background:rgba(255,255,255,0.15);color:#FFF;}
+
+        .hero{
+          min-height:100vh; display:flex; flex-direction:column;
+          position:relative; overflow:hidden; padding-top:64px;
+        }
+        .hero-bg{
+          position:absolute;inset:0;z-index:0;
+          background: linear-gradient(160deg, #0B1F3A 0%, #122952 50%, #0D3B35 100%);
+        }
+        .hero-pattern{
+          position:absolute;inset:0;z-index:1;opacity:.04;
+          background-image:repeating-linear-gradient(0deg,transparent,transparent 60px,rgba(255,255,255,1) 60px,rgba(255,255,255,1) 61px),
+                          repeating-linear-gradient(90deg,transparent,transparent 60px,rgba(255,255,255,1) 60px,rgba(255,255,255,1) 61px);
+        }
+        .hero-glow{
+          position:absolute;top:-100px;left:50%;transform:translateX(-50%);
+          width:900px;height:600px;z-index:1;
+          background:radial-gradient(ellipse, rgba(26,122,110,0.18) 0%, rgba(200,134,42,0.08) 40%, transparent 70%);
+          pointer-events:none;
+        }
+        .hero-content{
+          position:relative;z-index:2;flex:1;
+          display:flex;flex-direction:column;align-items:center;justify-content:center;
+          text-align:center;padding:80px 24px 60px;
+          max-width:900px;margin:0 auto;width:100%;
+        }
+        .hero-badge{
+          display:inline-flex;align-items:center;gap:8px;
+          background:rgba(26,122,110,0.15);border:1px solid rgba(45,196,180,0.3);
+          color:var(--teal3);padding:7px 18px;border-radius:30px;
+          font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;
+          font-family:'Plus Jakarta Sans',sans-serif;font-weight:500;
+          margin-bottom:36px;
+        }
+        .hero-badge-dot{width:6px;height:6px;background:var(--teal3);border-radius:50%;animation:pulse 2s infinite;}
+        @keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(1.3);}}
+        .hero-h1{
+          font-size:clamp(2.8rem,7vw,6rem);font-weight:700;
+          color:#FFFFFF;line-height:1.08;letter-spacing:-.02em;
+          margin-bottom:10px;font-family:'Plus Jakarta Sans',sans-serif;
+        }
+        .hero-h1b{
+          font-size:clamp(2.4rem,6vw,5rem);font-weight:300;
+          color:var(--amber3);line-height:1.1;letter-spacing:-.01em;
+          margin-bottom:32px;font-style:italic;font-family:'Plus Jakarta Sans',sans-serif;
+        }
+        .hero-sub{
+          font-size:clamp(.95rem,2vw,1.15rem);color:rgba(255,255,255,0.65);
+          max-width:560px;margin:0 auto 48px;line-height:1.75;
+          font-weight:300;font-family:'Plus Jakarta Sans',sans-serif;
+        }
+        .hero-btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:60px;}
+        .btn-hero-primary{
+          background:var(--amber2);color:var(--navy);border:none;
+          padding:16px 36px;border-radius:8px;font-size:.85rem;font-weight:700;
+          letter-spacing:.06em;cursor:pointer;transition:all .25s;
+          font-family:'Plus Jakarta Sans',sans-serif;
+          box-shadow:0 8px 32px rgba(200,134,42,0.35);
+        }
+        .btn-hero-primary:hover{background:var(--amber3);transform:translateY(-2px);box-shadow:0 12px 40px rgba(200,134,42,0.45);}
+        .btn-hero-outline{
+          background:rgba(255,255,255,0.06);color:#FFFFFF;
+          border:1px solid rgba(255,255,255,0.2);
+          padding:16px 36px;border-radius:8px;font-size:.85rem;font-weight:500;
+          cursor:pointer;transition:all .25s;font-family:'Plus Jakarta Sans',sans-serif;
+        }
+        .btn-hero-outline:hover{background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.4);}
+        .hero-trust{
+          display:flex;gap:40px;justify-content:center;flex-wrap:wrap;
+          padding-top:40px;border-top:1px solid rgba(255,255,255,0.08);
+        }
+        .trust-pill{
+          display:flex;align-items:center;gap:8px;
+          color:rgba(255,255,255,0.6);font-size:.75rem;
+          letter-spacing:.08em;text-transform:uppercase;font-family:'Plus Jakarta Sans',sans-serif;
+        }
+        .trust-icon{
+          width:28px;height:28px;border-radius:50%;
+          background:rgba(26,122,110,0.2);border:1px solid rgba(45,196,180,0.3);
+          display:flex;align-items:center;justify-content:center;font-size:.75rem;
+        }
+        .hero-cards{
+          position:relative;z-index:2;
+          padding:0 24px 0;
+          display:flex;gap:16px;justify-content:center;flex-wrap:wrap;
+          max-width:1100px;margin:0 auto;
+          transform:translateY(50px);
+        }
+        .hero-card{
+          background:rgba(255,255,255,0.06);backdrop-filter:blur(16px);
+          border:1px solid rgba(255,255,255,0.1);border-radius:12px;
+          padding:20px 24px;min-width:200px;flex:1;max-width:240px;
+          text-align:center;
+        }
+        .hero-card-num{font-size:1.6rem;font-weight:700;color:var(--amber3);font-family:'DM Mono',monospace;margin-bottom:4px;}
+        .hero-card-label{font-size:.7rem;color:rgba(255,255,255,0.5);letter-spacing:.1em;text-transform:uppercase;font-family:'Plus Jakarta Sans',sans-serif;}
+
+        .wave-divider{background:linear-gradient(160deg,#0B1F3A 0%,#122952 50%,#0D3B35 100%);line-height:0;padding-top:50px;}
+        .wave-divider svg{display:block;width:100%;}
+
+        .section{padding:96px 24px;max-width:1160px;margin:0 auto;}
+        .section-tag{display:inline-block;background:rgba(26,122,110,0.1);border:1px solid rgba(26,122,110,0.25);color:var(--teal);padding:5px 14px;border-radius:20px;font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;margin-bottom:20px;}
+        .section-h2{font-size:clamp(2rem,4.5vw,3.4rem);font-weight:700;color:var(--navy);line-height:1.12;letter-spacing:-.02em;margin-bottom:16px;font-family:'Plus Jakarta Sans',sans-serif;white-space:pre-line;}
+        .section-sub{font-size:1rem;color:var(--muted);max-width:500px;line-height:1.7;font-weight:300;font-family:'Plus Jakarta Sans',sans-serif;margin-bottom:56px;}
+
+        .how-bg{background:#FFFFFF;}
+        .how-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:2px;background:var(--border);}
+        .how-card{background:#FFFFFF;padding:44px 40px;position:relative;overflow:hidden;}
+        .how-card::before{content:'';position:absolute;top:0;left:0;width:3px;height:0;background:var(--teal2);transition:height .4s;}
+        .how-card:hover::before{height:100%;}
+        .how-num{font-size:3.5rem;font-weight:700;color:rgba(11,31,58,0.06);font-family:'DM Mono',monospace;line-height:1;margin-bottom:20px;}
+        .how-icon{font-size:1.8rem;margin-bottom:16px;}
+        .how-title{font-size:1.1rem;font-weight:600;color:var(--navy);margin-bottom:10px;font-family:'Plus Jakarta Sans',sans-serif;}
+        .how-desc{font-size:.85rem;color:var(--muted);line-height:1.7;font-family:'Plus Jakarta Sans',sans-serif;font-weight:300;}
+
+        .trust-bg{background:var(--navy);}
+        .trust-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:2px;background:rgba(255,255,255,0.05);}
+        .trust-card{background:var(--navy2);padding:40px;transition:background .3s;}
+        .trust-card:hover{background:var(--navy3);}
+        .trust-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(26,122,110,0.15);border:1px solid rgba(45,196,180,0.25);border-radius:6px;padding:8px 14px;margin-bottom:20px;}
+        .trust-badge-icon{font-size:1rem;}
+        .trust-badge-text{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--teal3);font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;}
+        .trust-h3{font-size:1.15rem;font-weight:600;color:#FFFFFF;margin-bottom:10px;font-family:'Plus Jakarta Sans',sans-serif;}
+        .trust-p{font-size:.83rem;color:rgba(255,255,255,0.5);line-height:1.7;font-family:'Plus Jakarta Sans',sans-serif;font-weight:300;}
+
+        .browse-bg{background:var(--cream);}
+        .browse-controls{
+          background:#FFFFFF;border-bottom:1px solid var(--border);
+          padding:20px 40px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+          position:sticky;top:64px;z-index:100;
+        }
+        .search-wrap{position:relative;flex:1;min-width:200px;max-width:380px;}
+        .search-icon{position:absolute;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.9rem;}
+        .search-icon{left:14px;}[dir="rtl"] .search-icon{left:auto;right:14px;}
+        .search-input{
+          width:100%;background:var(--cream);border:1px solid var(--border);
+          color:var(--navy);padding:11px 16px 11px 42px;font-size:.85rem;
+          border-radius:8px;outline:none;transition:border-color .2s;
+          font-family:'Plus Jakarta Sans',sans-serif;
+        }
+        [dir="rtl"] .search-input{padding:11px 42px 11px 16px;}
+        .search-input:focus{border-color:var(--teal2);}
+        .filter-group{display:flex;gap:6px;flex-wrap:wrap;}
+        .filter-btn{background:transparent;border:1px solid var(--border);color:var(--muted);padding:8px 18px;border-radius:20px;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:all .2s;font-family:'Plus Jakarta Sans',sans-serif;font-weight:500;}
+        .filter-btn.active{background:var(--navy);color:#FFFFFF;border-color:var(--navy);}
+        .filter-btn:hover:not(.active){border-color:var(--navy);color:var(--navy);}
+        .sort-sel{background:var(--cream);border:1px solid var(--border);color:var(--muted);padding:8px 14px;border-radius:8px;font-size:.72rem;outline:none;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;margin-left:auto;}
+        [dir="rtl"] .sort-sel{margin-left:0;margin-right:auto;}
+        .count-tag{font-size:.72rem;color:var(--muted);font-family:'Plus Jakarta Sans',sans-serif;white-space:nowrap;}
+        .count-tag span{color:var(--teal);font-weight:600;}
+
+        .listing-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:24px;padding:32px 40px;}
+
+        .lcard{
+          background:#FFFFFF;border-radius:12px;overflow:hidden;
+          box-shadow:var(--shadow2);transition:all .25s;cursor:pointer;
+          border:1px solid var(--border);
+        }
+        .lcard:hover{transform:translateY(-4px);box-shadow:var(--shadow);}
+        .lcard-img{height:180px;object-fit:cover;width:100%;display:block;background:var(--navy2);}
+        .lcard-img-placeholder{height:180px;background:linear-gradient(135deg,var(--navy2),var(--navy3));display:flex;align-items:center;justify-content:center;font-size:3rem;}
+        .lcard-body{padding:20px;}
+        .lcard-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;}
+        .badge-row{display:flex;gap:6px;flex-wrap:wrap;}
+        .badge{font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;padding:3px 9px;border-radius:12px;font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;}
+        .badge-type{background:rgba(11,31,58,0.07);color:var(--navy2);}
+        .badge-verified{background:rgba(26,122,110,0.1);color:var(--teal);border:1px solid rgba(26,122,110,0.2);}
+        .badge-unverified{background:rgba(200,134,42,0.1);color:var(--amber);border:1px solid rgba(200,134,42,0.2);}
+        .lcard-title{font-size:1.05rem;font-weight:600;color:var(--navy);margin-bottom:4px;font-family:'Plus Jakarta Sans',sans-serif;line-height:1.3;}
+        .lcard-loc{font-size:.75rem;color:var(--muted);margin-bottom:4px;font-family:'Plus Jakarta Sans',sans-serif;}
+        .lcard-dates{font-size:.7rem;color:var(--muted);font-family:'DM Mono',monospace;margin-bottom:16px;}
+        .lcard-amenities{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;}
+        .amenity{font-size:.8rem;background:var(--cream);padding:4px 8px;border-radius:6px;border:1px solid var(--border);}
+
+        .prices-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;margin-bottom:14px;background:var(--cream);border-radius:8px;overflow:hidden;border:1px solid var(--border);}
+        .price-cell{padding:10px 12px;text-align:center;}
+        .price-cell+.price-cell{border-left:1px solid var(--border);}
+        [dir="rtl"] .price-cell+.price-cell{border-left:0;border-right:1px solid var(--border);}
+        .price-lbl{font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-family:'Plus Jakarta Sans',sans-serif;margin-bottom:3px;}
+        .price-val{font-size:.88rem;font-family:'DM Mono',monospace;font-weight:500;}
+        .price-val.orig{color:var(--muted);text-decoration:line-through;font-size:.76rem;}
+        .price-val.bid{color:var(--teal);font-size:1rem;font-weight:700;}
+        .price-val.bn{color:var(--navy);}
+
+        .timer-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+        .timer-chip{font-size:.72rem;font-family:'DM Mono',monospace;font-weight:500;padding:5px 12px;border-radius:20px;}
+        .bids-tag{font-size:.7rem;color:var(--muted);font-family:'Plus Jakarta Sans',sans-serif;}
+        .bids-tag strong{color:var(--navy);}
+
+        .card-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+        .cbtn-bid{background:transparent;border:1.5px solid var(--teal);color:var(--teal);padding:10px;border-radius:7px;font-size:.72rem;font-weight:600;letter-spacing:.06em;cursor:pointer;transition:all .2s;font-family:'Plus Jakarta Sans',sans-serif;text-transform:uppercase;}
+        .cbtn-bid:hover{background:var(--teal);color:#FFF;}
+        .cbtn-buy{background:var(--amber2);border:none;color:var(--navy);padding:10px;border-radius:7px;font-size:.72rem;font-weight:700;letter-spacing:.06em;cursor:pointer;transition:all .2s;font-family:'Plus Jakarta Sans',sans-serif;text-transform:uppercase;}
+        .cbtn-buy:hover{background:var(--amber3);}
+
+        .overlay{position:fixed;inset:0;background:rgba(11,31,58,0.6);z-index:500;display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(4px);}
+        .modal{background:#FFFFFF;border-radius:14px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;box-shadow:0 24px 80px rgba(11,31,58,0.25);}
+        .modal-header{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid var(--border);}
+        .modal-title{font-size:1.1rem;font-weight:700;color:var(--navy);font-family:'Plus Jakarta Sans',sans-serif;}
+        .modal-close{background:var(--cream);border:none;color:var(--muted);cursor:pointer;font-size:1.1rem;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+        .modal-close:hover{background:var(--border);color:var(--navy);}
+        .modal-body{padding:24px;}
+        .modal-listing{display:flex;gap:14px;align-items:center;padding:14px;background:var(--cream);border-radius:10px;margin-bottom:20px;border:1px solid var(--border);}
+        .modal-listing-emoji{font-size:1.8rem;}
+        .modal-listing-title{font-size:.92rem;font-weight:600;color:var(--navy);font-family:'Plus Jakarta Sans',sans-serif;margin-bottom:3px;}
+        .modal-listing-sub{font-size:.72rem;color:var(--muted);font-family:'Plus Jakarta Sans',sans-serif;}
+
+        .rules-box{background:rgba(26,122,110,0.05);border:1px solid rgba(26,122,110,0.15);border-radius:8px;padding:14px 16px;margin-bottom:18px;}
+        .rules-title{font-size:.65rem;letter-spacing:.14em;text-transform:uppercase;color:var(--teal);font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;margin-bottom:10px;}
+        .rule-line{font-size:.75rem;color:var(--muted);font-family:'Plus Jakarta Sans',sans-serif;line-height:1.6;display:flex;gap:8px;align-items:flex-start;}
+        .rule-line::before{content:"✓";color:var(--teal);font-size:.7rem;margin-top:2px;flex-shrink:0;}
+
+        .range-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px;}
+        .range-box{background:var(--cream);border:1px solid var(--border);border-radius:8px;padding:12px;}
+        .range-lbl{font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-family:'Plus Jakarta Sans',sans-serif;margin-bottom:4px;}
+        .range-val{font-size:1rem;font-family:'DM Mono',monospace;font-weight:700;color:var(--teal);}
+
+        .bid-inp-group{margin-bottom:16px;}
+        .inp-lbl{font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-family:'Plus Jakarta Sans',sans-serif;display:block;margin-bottom:7px;}
+        .bid-inp{width:100%;background:var(--cream);border:2px solid var(--border);color:var(--navy);padding:14px 16px;font-size:1.15rem;font-family:'DM Mono',monospace;outline:none;border-radius:8px;transition:border-color .2s;}
+        .bid-inp:focus{border-color:var(--teal2);}
+        .inp-hint{font-size:.68rem;color:var(--muted);font-family:'Plus Jakarta Sans',sans-serif;margin-top:5px;}
+
+        .summary-box{background:var(--cream);border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-bottom:18px;}
+        .sum-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:.8rem;font-family:'Plus Jakarta Sans',sans-serif;}
+        .sum-label{color:var(--muted);}
+        .sum-val{color:var(--navy);font-family:'DM Mono',monospace;font-weight:500;}
+        .sum-row.total{border-top:1px solid var(--border);margin-top:6px;padding-top:10px;font-weight:700;}
+        .sum-val.total{color:var(--teal);font-size:.95rem;}
+
+        .submit-btn{width:100%;padding:16px;border-radius:8px;font-size:.82rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;border:none;font-family:'Plus Jakarta Sans',sans-serif;transition:all .25s;}
+        .submit-btn.bid{background:var(--teal);color:#FFF;}
+        .submit-btn.bid:hover{background:var(--teal2);}
+        .submit-btn.buynow{background:var(--amber2);color:var(--navy);}
+        .submit-btn.buynow:hover{background:var(--amber3);}
+
+        .bid-hist{margin-top:20px;border-top:1px solid var(--border);padding-top:18px;}
+        .bid-hist-title{font-size:.65rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-family:'Plus Jakarta Sans',sans-serif;margin-bottom:12px;}
+        .bid-hist-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--cream);}
+        .bhu{font-size:.78rem;color:var(--navy);font-family:'Plus Jakarta Sans',sans-serif;font-weight:500;}
+        .bha{font-size:.85rem;font-family:'DM Mono',monospace;color:var(--teal);font-weight:700;}
+        .bht{font-size:.68rem;color:var(--muted);font-family:'Plus Jakarta Sans',sans-serif;}
+
+        .success-screen{text-align:center;padding:40px 24px;}
+        .success-icon{font-size:3rem;margin-bottom:16px;}
+        .success-title{font-size:1.2rem;font-weight:700;color:var(--navy);font-family:'Plus Jakarta Sans',sans-serif;margin-bottom:8px;}
+        .success-sub{font-size:.85rem;color:var(--muted);font-family:'Plus Jakarta Sans',sans-serif;line-height:1.6;}
+
+        .sell-page{background:var(--cream);padding:80px 24px;min-height:calc(100vh - 64px);}
+        .sell-inner{max-width:700px;margin:0 auto;background:#FFF;border-radius:14px;padding:48px;box-shadow:var(--shadow2);border:1px solid var(--border);}
+        .sell-h2{font-size:2rem;font-weight:700;color:var(--navy);font-family:'Plus Jakarta Sans',sans-serif;margin-bottom:8px;}
+        .sell-sub{font-size:.88rem;color:var(--muted);font-family:'Plus Jakarta Sans',sans-serif;margin-bottom:36px;line-height:1.6;}
+        .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+        .form-full{grid-column:1/-1;}
+        .fg{display:flex;flex-direction:column;gap:7px;}
+        .flbl{font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;}
+        .finp,.fsel,.ftxt{background:var(--cream);border:1.5px solid var(--border);color:var(--navy);padding:12px 14px;font-size:.88rem;border-radius:8px;outline:none;transition:border-color .2s;font-family:'Plus Jakarta Sans',sans-serif;width:100%;}
+        .finp:focus,.fsel:focus,.ftxt:focus{border-color:var(--teal2);}
+        .fsel option{background:#FFF;}
+        .ftxt{resize:vertical;min-height:90px;}
+        .fsub{margin-top:8px;width:100%;background:var(--navy);color:#FFF;border:none;padding:17px;border-radius:8px;font-size:.82rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:all .25s;font-family:'Plus Jakarta Sans',sans-serif;}
+        .fsub:hover{background:var(--navy2);}
+        .fok{padding:28px;background:rgba(26,122,110,0.07);border:1px solid rgba(26,122,110,0.2);border-radius:10px;color:var(--teal);font-size:.9rem;font-family:'Plus Jakarta Sans',sans-serif;text-align:center;line-height:1.6;}
+
+        .footer{background:var(--navy);padding:60px 40px 32px;color:rgba(255,255,255,0.5);}
+        .footer-top{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:40px;margin-bottom:48px;padding-bottom:40px;border-bottom:1px solid rgba(255,255,255,0.07);}
+        .footer-brand{font-size:1.6rem;font-weight:700;color:#FFF;font-family:'Plus Jakarta Sans',sans-serif;letter-spacing:.08em;margin-bottom:8px;}
+        .footer-tagline{font-size:.75rem;color:rgba(255,255,255,0.4);font-family:'Plus Jakarta Sans',sans-serif;line-height:1.6;max-width:260px;}
+        .footer-badges{display:flex;flex-direction:column;gap:8px;margin-top:20px;}
+        .footer-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(26,122,110,0.12);border:1px solid rgba(45,196,180,0.2);padding:7px 14px;border-radius:6px;width:fit-content;}
+        .footer-badge-text{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--teal3);font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;}
+        .footer-links{display:flex;gap:48px;flex-wrap:wrap;}
+        .footer-col-title{font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,0.6);font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;margin-bottom:16px;}
+        .footer-link{display:block;font-size:.8rem;color:rgba(255,255,255,0.35);font-family:'Plus Jakarta Sans',sans-serif;padding:4px 0;cursor:pointer;transition:color .2s;}
+        .footer-link:hover{color:rgba(255,255,255,0.7);}
+        .footer-bottom{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;}
+        .footer-copy{font-size:.72rem;color:rgba(255,255,255,0.25);font-family:'Plus Jakarta Sans',sans-serif;}
+        .footer-promise{font-size:.75rem;color:var(--amber3);font-family:'Plus Jakarta Sans',sans-serif;font-style:italic;}
+
+        @media(max-width:768px){
+          .nav{padding:0 16px;}
+          .nav-links{display:none;}
+          .how-grid,.trust-grid{grid-template-columns:1fr;}
+          .listing-grid{padding:20px 16px;grid-template-columns:1fr;}
+          .browse-controls{padding:14px 16px;}
+          .hero-cards{flex-direction:column;align-items:center;}
+          .sell-inner{padding:28px 20px;}
+          .form-grid{grid-template-columns:1fr;}
+          .form-full{grid-column:1;}
+          .footer-top{flex-direction:column;}
+          .footer{padding:40px 20px 24px;}
+        }
+      `}</style>
+
+      {/* NAV */}
+      <nav className="nav">
+        <div className="nav-left">
+          <div>
+            <div className="nav-brand">{t.brand}</div>
+            <div className="nav-tagline">{t.tagline}</div>
+          </div>
+        </div>
+        <div className="nav-links">
+          {[["home",t.nav_home],["browse",t.nav_browse],["sell",t.nav_sell]].map(([p,l])=>(
+            <button key={p} className={`nav-link ${page===p?"active":""}`} onClick={()=>setPage(p)}>{l}</button>
+          ))}
+        </div>
+        <div className="nav-right">
+          <button className="btn-nav-sell" onClick={()=>setPage("sell")}>{t.cta_sell}</button>
+          <button className="lang-btn" onClick={()=>setLang(l=>l==="en"?"ar":"en")}>{t.lang}</button>
+        </div>
+      </nav>
+
+      {/* HOME PAGE */}
+      {page==="home" && <>
+        <section className="hero">
+          <div className="hero-bg"/><div className="hero-pattern"/><div className="hero-glow"/>
+          <div className="hero-content">
+            <div className="hero-badge">
+              <span className="hero-badge-dot"/>
+              {t.hero_badge}
+            </div>
+            <h1 className="hero-h1">{t.hero_h1a}</h1>
+            <h1 className="hero-h1b">{t.hero_h1b}</h1>
+            <p className="hero-sub">{t.hero_sub}</p>
+            <div className="hero-btns">
+              <button className="btn-hero-primary" onClick={()=>setPage("sell")}>{t.cta_sell}</button>
+              <button className="btn-hero-outline" onClick={()=>setPage("browse")}>{t.cta_buy}</button>
+            </div>
+            <div className="hero-trust">
+              {[[t.stat1,"🛡️"],[t.stat2,"🔒"],[t.stat3,"🇸🇦"]].map(([s,i])=>(
+                <div className="trust-pill" key={s}>
+                  <div className="trust-icon">{i}</div>{s}
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="hero-cards">
+            {[["SAR 2.1M+",rtl?"قيمة تعافٍ للبائعين":"Value Recovered for Sellers"],["98%",rtl?"معدل التحقق":"Verification Rate"],["< 24h",rtl?"وقت إدراج متوسط":"Avg. Listing Time"]].map(([n,l])=>(
+              <div className="hero-card" key={n}>
+                <div className="hero-card-num">{n}</div>
+                <div className="hero-card-label">{l}</div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <div className="wave-divider">
+          <svg viewBox="0 0 1440 80" preserveAspectRatio="none" height="80">
+            <path d="M0,0 C360,80 1080,80 1440,0 L1440,80 L0,80 Z" fill="#FFFFFF"/>
+          </svg>
+        </div>
+
+        <div className="how-bg">
+          <div className="section">
+            <div className="section-tag">{t.how_tag}</div>
+            <h2 className="section-h2">{t.how_title}</h2>
+            <div className="how-grid">
+              {[[t.s1t,t.s1d,"🏷️"],[t.s2t,t.s2d,"⚡"],[t.s3t,t.s3d,"🔒"],[t.s4t,t.s4d,"💰"]].map(([ti,d,ic],i)=>(
+                <div className="how-card" key={i}>
+                  <div className="how-num">0{i+1}</div>
+                  <div className="how-icon">{ic}</div>
+                  <div className="how-title">{ti}</div>
+                  <div className="how-desc">{d}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="trust-bg">
+          <div className="section">
+            <div className="section-tag" style={{background:"rgba(45,196,180,0.1)",borderColor:"rgba(45,196,180,0.25)",color:"var(--teal3)"}}>{t.trust_tag}</div>
+            <h2 className="section-h2" style={{color:"#FFFFFF",whiteSpace:"pre-line"}}>{t.trust_title}</h2>
+            <div className="trust-grid">
+              {[
+                [t.t1h,t.t1d,"🛡️",rtl?"موثق نفاذ":"Nafath Verified"],
+                [t.t2h,t.t2d,"✅",rtl?"حجز مُتحقق":"Booking Validated"],
+                [t.t3h,t.t3d,"🔒",rtl?"ضمان محمي":"Protected Escrow"],
+                [t.t4h,t.t4d,"⚖️",rtl?"نطاق عادل":"Fair Bands"],
+              ].map(([h,d,ic,b])=>(
+                <div className="trust-card" key={h}>
+                  <div className="trust-badge"><span className="trust-badge-icon">{ic}</span><span className="trust-badge-text">{b}</span></div>
+                  <div className="trust-h3">{h}</div>
+                  <div className="trust-p">{d}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="browse-bg">
+          <div className="section">
+            <div className="section-tag">{rtl?"أحدث الإدراجات":"Latest Listings"}</div>
+            <h2 className="section-h2">{rtl?"صفقات موثوقة الآن":"Verified Deals Live Now"}</h2>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(320px,1fr))",gap:"20px"}}>
+              {listings.slice(0,3).map(l=>(
+                <MiniCard key={l.id} l={l} t={t} rtl={rtl} openBid={openBid} urgency={urgency} fmt={fmt} HOTEL_IMGS={HOTEL_IMGS}/>
+              ))}
+            </div>
+            <div style={{textAlign:"center",marginTop:"40px"}}>
+              <button className="btn-hero-primary" style={{background:"var(--navy)"}} onClick={()=>setPage("browse")}>
+                {rtl?"تصفح كل الإدراجات →":"Browse All Listings →"}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <footer className="footer">
+          <div className="footer-top">
+            <div>
+              <div className="footer-brand">{t.brand}</div>
+              <div className="footer-tagline">{t.promise}</div>
+              <div className="footer-badges">
+                <div className="footer-badge"><span>🛡️</span><span className="footer-badge-text">{t.stat1}</span></div>
+                <div className="footer-badge"><span>✅</span><span className="footer-badge-text">{t.stat2}</span></div>
+              </div>
+            </div>
+            <div className="footer-links">
+              <div>
+                <div className="footer-col-title">{rtl?"المنصة":"Platform"}</div>
+                {[t.nav_browse,t.nav_sell,t.how_tag].map(l=><div key={l} className="footer-link" onClick={()=>setPage(l===t.nav_browse?"browse":l===t.nav_sell?"sell":"home")}>{l}</div>)}
+              </div>
+              <div>
+                <div className="footer-col-title">{rtl?"الثقة والأمان":"Trust & Safety"}</div>
+                {[t.t1h,t.t2h,t.t3h].map(l=><div key={l} className="footer-link">{l}</div>)}
+              </div>
+            </div>
+          </div>
+          <div className="footer-bottom">
+            <div className="footer-copy">©️ 2025 {t.brand}. {rtl?"جميع الحقوق محفوظة.":"All rights reserved."}</div>
+            <div className="footer-promise">{t.footer_line}</div>
+          </div>
+        </footer>
+      </>}
+
+      {/* BROWSE PAGE */}
+      {page==="browse" && <>
+        <div style={{paddingTop:64}}>
+          <div className="browse-controls">
+            <div className="search-wrap">
+              <span className="search-icon">🔍</span>
+              <input className="search-input" placeholder={t.search_ph} value={search} onChange={e=>setSearch(e.target.value)}/>
+            </div>
+            <div className="filter-group">
+              {[["all",t.filter_all],["hotel",t.filter_hotel],["event",t.filter_event]].map(([v,l])=>(
+                <button key={v} className={`filter-btn ${filter===v?"active":""}`} onClick={()=>setFilter(v)}>{l}</button>
+              ))}
+            </div>
+            <select className="sort-sel" value={sort} onChange={e=>setSort(e.target.value)}>
+              <option value="ending">{t.sort_ending}</option>
+              <option value="price">{t.sort_price}</option>
+              <option value="bids">{t.sort_bids}</option>
+            </select>
+            <div className="count-tag"><span>{filtered.length}</span> {t.listings_label}</div>
+          </div>
+          <div className="listing-grid">
+            {filtered.map(l=>(
+              <MiniCard key={l.id} l={l} t={t} rtl={rtl} openBid={openBid} urgency={urgency} fmt={fmt} HOTEL_IMGS={HOTEL_IMGS}/>
+            ))}
+          </div>
+        </div>
+      </>}
+
+      {/* SELL PAGE */}
+      {page==="sell" && (
+        <div className="sell-page" style={{paddingTop:104}}>
+          <div className="sell-inner">
+            <div className="section-tag">{t.sell_tag}</div>
+            <h2 className="sell-h2">{t.sell_title}</h2>
+            <p className="sell-sub">{t.sell_sub}</p>
+            {sellDone ? <div className="fok">{t.f_ok}</div> : (
+              <div>
+                <div className="form-grid">
+                  <div className="fg"><label className="flbl">{t.f_name}</label><input className="finp" required value={sell.name} onChange={e=>setSell({...sell,name:e.target.value})}/></div>
+                  <div className="fg"><label className="flbl">{t.f_phone}</label><input className="finp" required value={sell.phone} onChange={e=>setSell({...sell,phone:e.target.value})}/></div>
+                  <div className="fg"><label className="flbl">{t.f_type}</label>
+                    <select className="fsel" required value={sell.type} onChange={e=>setSell({...sell,type:e.target.value})}>
+                      <option value=""/>
+                      <option value="hotel">{t.t_hotel}</option>
+                      <option value="event">{t.t_event}</option>
+                      <option value="flight">{t.t_flight}</option>
+                      <option value="other">{t.t_other}</option>
+                    </select>
+                  </div>
+                  <div className="fg"><label className="flbl">{t.f_hotel}</label><input className="finp" value={sell.hotel} onChange={e=>setSell({...sell,hotel:e.target.value})}/></div>
+                  <div className="fg"><label className="flbl">{t.f_checkin}</label><input className="finp" type="date" required value={sell.checkin} onChange={e=>setSell({...sell,checkin:e.target.value})}/></div>
+                  <div className="fg"><label className="flbl">{t.f_checkout}</label><input className="finp" type="date" value={sell.checkout} onChange={e=>setSell({...sell,checkout:e.target.value})}/></div>
+                  <div className="fg"><label className="flbl">{t.f_original}</label><input className="finp" type="number" required value={sell.original} onChange={e=>setSell({...sell,original:e.target.value})}/></div>
+                  <div className="fg"><label className="flbl">{t.f_floor}</label><input className="finp" type="number" required value={sell.floor} onChange={e=>setSell({...sell,floor:e.target.value})}/></div>
+                  <div className="fg form-full"><label className="flbl">{t.f_buynow}</label><input className="finp" type="number" value={sell.buynow} onChange={e=>setSell({...sell,buynow:e.target.value})}/></div>
+                  <div className="fg form-full"><label className="flbl">{t.f_notes}</label><textarea className="ftxt" value={sell.notes} onChange={e=>setSell({...sell,notes:e.target.value})}/></div>
+                </div>
+                <button className="fsub" onClick={()=>setSellDone(true)}>{t.f_btn}</button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* BID MODAL */}
+      {bidModal && (
+        <div className="overlay" onClick={e=>{if(e.target===e.currentTarget)setBidModal(null);}}>
+          <div className="modal" dir={rtl?"rtl":"ltr"}>
+            <div className="modal-header">
+              <span className="modal-title">{bidModal.mode==="buynow"?t.buynow_title:t.bid_title}</span>
+              <button className="modal-close" onClick={()=>setBidModal(null)}>✕</button>
+            </div>
+            <div className="modal-body">
+              {bidDone ? (
+                <div className="success-screen">
+                  <div className="success-icon">{bidModal.mode==="buynow"?"✅":"🎉"}</div>
+                  <div className="success-title">{bidModal.mode==="buynow"?t.buynow_ok:t.bid_ok}</div>
+                </div>
+              ) : <>
+                <div className="modal-listing">
+                  <span className="modal-listing-emoji">{bidModal.listing.type==="hotel"?"🏨":bidModal.listing.type==="event"?"🎵":"✈️"}</span>
+                  <div>
+                    <div className="modal-listing-title">{rtl?bidModal.listing.titleAr:bidModal.listing.title}</div>
+                    <div className="modal-listing-sub">📍 {rtl?bidModal.listing.locationAr:bidModal.listing.location} · {bidModal.listing.checkin}</div>
+                  </div>
+                </div>
+                {bidModal.mode==="bid" && <>
+                  <div className="rules-box">
+                    <div className="rules-title">{t.rules_title}</div>
+                    {[t.r1,t.r2,t.r3,t.r4].map((r,i)=><div className="rule-line" key={i}>{r}</div>)}
+                  </div>
+                  <div className="range-grid">
+                    <div className="range-box"><div className="range-lbl">{t.range_min}</div><div className="range-val">{bidModal.listing.floorPrice.toLocaleString()} ر.س</div></div>
+                    <div className="range-box"><div className="range-lbl">{t.range_max}</div><div className="range-val">{maxBid(bidModal.listing).toLocaleString()} ر.س</div></div>
+                  </div>
+                  <div className="bid-inp-group">
+                    <label className="inp-lbl">{t.bid_input}</label>
+                    <input className="bid-inp" type="number" min={bidModal.listing.currentBid+50} max={maxBid(bidModal.listing)} value={bidAmt} onChange={e=>setBidAmt(e.target.value)}/>
+                    <div className="inp-hint">{t.bid_increment}</div>
+                  </div>
+                </>}
+                <div className="summary-box">
+                  <div className="sum-row"><span className="sum-label">{bidModal.mode==="buynow"?t.buynow_label:t.current}</span><span className="sum-val">{parseInt(bidAmt||0).toLocaleString()} ر.س</span></div>
+                  <div className="sum-row"><span className="sum-label">{t.commission}</span><span className="sum-val">{comm(bidAmt).toLocaleString()} ر.س</span></div>
+                  <div className="sum-row total"><span className="sum-label">{t.total_pay}</span><span className="sum-val total">{(parseInt(bidAmt||0)+comm(bidAmt)).toLocaleString()} ر.س</span></div>
+                </div>
+                <button className={`submit-btn ${bidModal.mode}`} onClick={submitBid}>
+                  {bidModal.mode==="buynow"?t.confirm_buynow:t.confirm_bid}
+                </button>
+                <div className="bid-hist">
+                  <div className="bid-hist-title">{t.bid_history}</div>
+                  {bidModal.listing.bids.map((b,i)=>(
+                    <div className="bid-hist-row" key={i}>
+                      <span className="bhu">{b.u}</span>
+                      <span className="bha">{b.a.toLocaleString()} ر.س</span>
+                      <span className="bht">{b.t}</span>
+                    </div>
+                  ))}
+                </div>
+              </>}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MiniCard({l, t, rtl, openBid, urgency, fmt, HOTEL_IMGS}) {
+  const tc = urgency(l.timeLeft);
+  return (
+    <div className="lcard">
+      {HOTEL_IMGS[l.id]
+        ? <img className="lcard-img" src={HOTEL_IMGS[l.id]} alt={l.title} onError={e=>{e.target.style.display='none';}}/>
+        : <div className="lcard-img-placeholder">{l.type==="hotel"?"🏨":l.type==="event"?"🎵":"✈️"}</div>
+      }
+      <div className="lcard-body">
+        <div className="lcard-top">
+          <div className="badge-row">
+            <span className="badge badge-type">{rtl?l.tagAr:l.tag}</span>
+            <span className={`badge ${l.verified?"badge-verified":"badge-unverified"}`}>
+              {l.verified?(rtl?"موثق ✓":"Verified ✓"):(rtl?"قيد التحقق":"Pending")}
+            </span>
+          </div>
+        </div>
+        <div className="lcard-title">{rtl?l.titleAr:l.title}</div>
+        <div className="lcard-loc">📍 {rtl?l.locationAr:l.location}</div>
+        <div className="lcard-dates">{l.checkin}{l.checkout?` → ${l.checkout}`:""}{l.nights?` · ${l.nights} ${t.nights}`:""}</div>
+        <div className="lcard-amenities">
+          {l.amenities.slice(0,4).map(a=><span className="amenity" key={a}>{AMENITY_ICONS[a]}</span>)}
+        </div>
+        <div className="prices-row">
+          <div className="price-cell"><div className="price-lbl">{t.original}</div><div className="price-val orig">{l.originalPrice.toLocaleString()}</div></div>
+          <div className="price-cell"><div className="price-lbl">{t.current}</div><div className="price-val bid">{l.currentBid.toLocaleString()}</div></div>
+          <div className="price-cell"><div className="price-lbl">{t.buynow_label}</div><div className="price-val bn">{l.buyNowPrice.toLocaleString()}</div></div>
+        </div>
+        <div className="timer-row">
+          <div className="timer-chip" style={{color:tc,background:`${tc}18`,border:`1px solid ${tc}35`}}>⏱ {t.ends_in}: {fmt(l.timeLeft)}</div>
+          <div className="bids-tag"><strong>{l.bidCount}</strong> {t.bids_label}</div>
+        </div>
+        <div className="card-btns">
+          <button className="cbtn-bid" onClick={()=>openBid(l,"bid")}>{t.btn_bid}</button>
+          <button className="cbtn-buy" onClick={()=>openBid(l,"buynow")}>{t.btn_buynow}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+ReactDOM.createRoot(document.getElementById('root')).render(<YemdeekComplete />);
+
+  </script>
+</body>
+</html>
